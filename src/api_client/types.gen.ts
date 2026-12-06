@@ -1147,7 +1147,7 @@ export type ApiResponseExecutionResponse = {
          */
         config: {
             [key: string]: unknown;
-        };
+        } | null;
         /**
          * Creation timestamp
          */
@@ -1187,7 +1187,7 @@ export type ApiResponseExecutionResponse = {
          */
         result: {
             [key: string]: unknown;
-        };
+        } | null;
         /**
          * Explicitly requested original channel values, separate from public projections.
          */
@@ -2690,6 +2690,18 @@ export type ApiResponseWorkQueueResponse = {
             [key: string]: unknown;
         };
         label: string;
+        /**
+         * Whether a manual step is waiting to create a dispatch.
+         */
+        manual_dispatch_pending: boolean;
+        /**
+         * Whether a pending step is waiting for an executor that supports manual dispatch.
+         */
+        manual_dispatch_waiting_for_executor: boolean;
+        /**
+         * Whether a pending pack-managed step is waiting for coordinated runtime readiness.
+         */
+        manual_dispatch_waiting_for_rollout: boolean;
         pack?: null | I64;
         pack_ref?: string | null;
         permission_set_refs?: Array<string> | null;
@@ -4940,6 +4952,40 @@ export type DashboardEffectiveTimeRange = {
 
 export type DashboardFreshnessMode = 'raw_only' | 'summary_only' | 'summary_plus_raw' | 'cache_rawfallback';
 
+export type DashboardLaunchRequest = {
+    /**
+     * ID of the dashboard shown to the caller.
+     */
+    dashboard_id: number;
+    /**
+     * Revision shown to the caller. Stale cards must be reloaded before launch.
+     */
+    expected_revision: number;
+    /**
+     * Values supplied for primary and advanced inputs. The server supplies saved values.
+     */
+    parameters?: {
+        [key: string]: Value;
+    };
+};
+
+export type DashboardLauncherSchemaResponse = {
+    /**
+     * Resolved action input contract used to render typed controls.
+     */
+    contract: Value;
+    /**
+     * Effective action defaults.
+     */
+    defaults: {
+        [key: string]: Value;
+    };
+    /**
+     * Inputs that may contain secret material at any depth.
+     */
+    secret_inputs: Array<string>;
+};
+
 export type DashboardListItemResponse = {
     description?: string | null;
     id: number;
@@ -5492,7 +5538,7 @@ export type ExecutionResponse = {
      */
     config: {
         [key: string]: unknown;
-    };
+    } | null;
     /**
      * Creation timestamp
      */
@@ -5532,7 +5578,7 @@ export type ExecutionResponse = {
      */
     result: {
         [key: string]: unknown;
-    };
+    } | null;
     /**
      * Explicitly requested original channel values, separate from public projections.
      */
@@ -10568,6 +10614,18 @@ export type WorkQueueResponse = {
         [key: string]: unknown;
     };
     label: string;
+    /**
+     * Whether a manual step is waiting to create a dispatch.
+     */
+    manual_dispatch_pending: boolean;
+    /**
+     * Whether a pending step is waiting for an executor that supports manual dispatch.
+     */
+    manual_dispatch_waiting_for_executor: boolean;
+    /**
+     * Whether a pending pack-managed step is waiting for coordinated runtime readiness.
+     */
+    manual_dispatch_waiting_for_rollout: boolean;
     pack?: null | I64;
     pack_ref?: string | null;
     permission_set_refs?: Array<string> | null;
@@ -12399,7 +12457,7 @@ export type AllocateFileVersionByRefData = {
 
 export type AllocateFileVersionByRefErrors = {
     /**
-     * Invalid request (non-file-backed artifact type)
+     * Artifact cannot use shared-file allocation
      */
     400: unknown;
 };
@@ -12922,7 +12980,7 @@ export type DownloadLatestErrors = {
      */
     404: unknown;
     /**
-     * Authorized log is finalizing (LOG_FINALIZING) or incomplete (LOG_INCOMPLETE)
+     * Ordinary file is unpublished, or an authorized log is finalizing (LOG_FINALIZING) or incomplete (LOG_INCOMPLETE)
      */
     409: ErrorResponse;
     /**
@@ -13076,6 +13134,10 @@ export type StreamArtifactErrors = {
      * Artifact not found or not file-backed
      */
     404: unknown;
+    /**
+     * Artifact file has not been published
+     */
+    409: unknown;
 };
 
 export type StreamArtifactResponses = {
@@ -13226,7 +13288,7 @@ export type CreateVersionFileData = {
 
 export type CreateVersionFileErrors = {
     /**
-     * Artifact type is not file-based
+     * Artifact cannot use shared-file allocation
      */
     400: unknown;
     /**
@@ -13668,7 +13730,7 @@ export type DownloadVersionErrors = {
      */
     404: unknown;
     /**
-     * Authorized log is finalizing (LOG_FINALIZING) or incomplete (LOG_INCOMPLETE)
+     * Ordinary file is unpublished, or an authorized log is finalizing (LOG_FINALIZING) or incomplete (LOG_INCOMPLETE)
      */
     409: ErrorResponse;
     /**
@@ -14806,6 +14868,55 @@ export type CreateDashboardResponses = {
 
 export type CreateDashboardResponse = CreateDashboardResponses[keyof CreateDashboardResponses];
 
+export type GetDashboardLauncherSchemaData = {
+    body?: never;
+    path: {
+        /**
+         * Action reference
+         */
+        action_ref: string;
+    };
+    query?: never;
+    url: '/api/v1/dashboards/action-schema/{action_ref}';
+};
+
+export type GetDashboardLauncherSchemaErrors = {
+    /**
+     * Action not available
+     */
+    404: unknown;
+};
+
+export type GetDashboardLauncherSchemaResponses = {
+    /**
+     * Standard API response wrapper
+     */
+    200: {
+        data: {
+            /**
+             * Resolved action input contract used to render typed controls.
+             */
+            contract: Value;
+            /**
+             * Effective action defaults.
+             */
+            defaults: {
+                [key: string]: Value;
+            };
+            /**
+             * Inputs that may contain secret material at any depth.
+             */
+            secret_inputs: Array<string>;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+};
+
+export type GetDashboardLauncherSchemaResponse = GetDashboardLauncherSchemaResponses[keyof GetDashboardLauncherSchemaResponses];
+
 export type PreviewDashboardData = {
     body: PreviewDashboardRequest;
     path?: never;
@@ -14991,6 +15102,179 @@ export type UpdateDashboardResponses = {
 };
 
 export type UpdateDashboardResponse = UpdateDashboardResponses[keyof UpdateDashboardResponses];
+
+export type ExecuteDashboardLauncherData = {
+    body: DashboardLaunchRequest;
+    path: {
+        /**
+         * Dashboard reference
+         */
+        ref: string;
+        /**
+         * Launcher card ID
+         */
+        card_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dashboards/{ref}/cards/{card_id}/execute';
+};
+
+export type ExecuteDashboardLauncherErrors = {
+    /**
+     * Invalid execution parameters or launcher override
+     */
+    400: unknown;
+    /**
+     * Caller cannot access the dashboard or execute the action
+     */
+    403: unknown;
+    /**
+     * Dashboard or launcher not found
+     */
+    404: unknown;
+    /**
+     * The dashboard has changed
+     */
+    409: unknown;
+    /**
+     * Launcher inputs no longer match the action contract
+     */
+    422: unknown;
+};
+
+export type ExecuteDashboardLauncherResponses = {
+    /**
+     * Standard API response wrapper
+     */
+    201: {
+        /**
+         * Response DTO for execution information
+         */
+        data: {
+            /**
+             * Action ID (optional, may be null for ad-hoc executions)
+             */
+            action?: number | null;
+            /**
+             * Action reference
+             */
+            action_ref: string;
+            /**
+             * Retention limit override for non-log artifacts created by this execution.
+             */
+            artifact_retention_limit?: number | null;
+            artifact_retention_policy?: null | RetentionPolicyType;
+            /**
+             * Execution configuration/parameters
+             */
+            config: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Creation timestamp
+             */
+            created: string;
+            /**
+             * Enforcement ID (rule enforcement that triggered this)
+             */
+            enforcement?: number | null;
+            /**
+             * Identity ID that initiated this execution
+             */
+            executor?: number | null;
+            /**
+             * Execution ID
+             */
+            id: number;
+            /**
+             * Per-stream delivery availability; terminal execution status does not imply Ready logs.
+             */
+            log_delivery?: {
+                [key: string]: LogAvailability;
+            } | null;
+            /**
+             * ID of the original execution if this execution is a retry.
+             */
+            original_execution?: number | null;
+            /**
+             * Parent execution ID (for nested/child executions)
+             */
+            parent?: number | null;
+            /**
+             * Permission set refs embedded in the execution-scoped API token.
+             */
+            permission_set_refs?: Array<string>;
+            /**
+             * Execution result/output
+             */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Explicitly requested original channel values, separate from public projections.
+             */
+            revealed_output_channels?: {
+                [key: string]: unknown;
+            } | null;
+            schema_binding?: null | Value;
+            /**
+             * When the execution actually started running (worker picked it up).
+             * Null if the execution hasn't started running yet.
+             */
+            started_at?: string | null;
+            /**
+             * Execution status
+             */
+            status: ExecutionStatus;
+            /**
+             * Resolved execution timeout in seconds, snapshotted at creation time.
+             */
+            timeout_seconds?: number | null;
+            /**
+             * System-wide trace tag for correlating related automatic activity.
+             */
+            trace_tag?: string | null;
+            /**
+             * Last update timestamp
+             */
+            updated: string;
+            /**
+             * Worker ID currently assigned to this execution
+             */
+            worker?: number | null;
+            /**
+             * Worker affinity override stored on the execution, if any.
+             */
+            worker_affinity?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Worker selector override stored on the execution, if any.
+             */
+            worker_selector?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Worker tolerations override stored on the execution, if any.
+             */
+            worker_tolerations?: Array<{
+                [key: string]: unknown;
+            }> | null;
+            /**
+             * Workflow task metadata (only populated for workflow task executions)
+             */
+            workflow_task?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+};
+
+export type ExecuteDashboardLauncherResponse = ExecuteDashboardLauncherResponses[keyof ExecuteDashboardLauncherResponses];
 
 export type CloneDashboardData = {
     body: CloneDashboardRequest;
@@ -15695,7 +15979,7 @@ export type GetExecutionResponses = {
              */
             config: {
                 [key: string]: unknown;
-            };
+            } | null;
             /**
              * Creation timestamp
              */
@@ -15735,7 +16019,7 @@ export type GetExecutionResponses = {
              */
             result: {
                 [key: string]: unknown;
-            };
+            } | null;
             /**
              * Explicitly requested original channel values, separate from public projections.
              */
@@ -15856,7 +16140,7 @@ export type CancelExecutionResponses = {
              */
             config: {
                 [key: string]: unknown;
-            };
+            } | null;
             /**
              * Creation timestamp
              */
@@ -15896,7 +16180,7 @@ export type CancelExecutionResponses = {
              */
             result: {
                 [key: string]: unknown;
-            };
+            } | null;
             /**
              * Explicitly requested original channel values, separate from public projections.
              */
@@ -17474,9 +17758,17 @@ export type DownloadFileErrors = {
      */
     401: unknown;
     /**
+     * File access denied, including a protected Pending file without a published body proof
+     */
+    403: unknown;
+    /**
      * File not found
      */
     404: unknown;
+    /**
+     * Ordinary file is awaiting publication
+     */
+    409: unknown;
     /**
      * Requested range is not satisfiable
      */
@@ -17518,9 +17810,17 @@ export type CheckFileErrors = {
      */
     401: unknown;
     /**
+     * File access denied, including a protected Pending file without a published body proof
+     */
+    403: unknown;
+    /**
      * File not found
      */
     404: unknown;
+    /**
+     * Ordinary file is awaiting publication
+     */
+    409: unknown;
 };
 
 export type CheckFileResponses = {
@@ -17552,6 +17852,10 @@ export type UploadFileErrors = {
      */
     401: unknown;
     /**
+     * File conflicts with its reservation or proxy settlement expired
+     */
+    409: unknown;
+    /**
      * Payload too large
      */
     413: unknown;
@@ -17562,6 +17866,10 @@ export type UploadFileResponses = {
      * File uploaded
      */
     201: unknown;
+    /**
+     * File staged and awaiting publication
+     */
+    202: unknown;
 };
 
 export type DownloadPackInstallCandidateArchiveData = {
@@ -19325,7 +19633,7 @@ export type SaveWorkflowFileErrors = {
      */
     404: unknown;
     /**
-     * Workflow with same ref already exists
+     * Workflow reference exists or a referenced pack is being modified
      */
     409: unknown;
     /**
@@ -21199,6 +21507,42 @@ export type UpdateQueueItemResponses = {
 
 export type UpdateQueueItemResponse = UpdateQueueItemResponses[keyof UpdateQueueItemResponses];
 
+export type StepQueueData = {
+    body?: never;
+    path: {
+        /**
+         * Queue reference identifier
+         */
+        ref: string;
+    };
+    query?: never;
+    url: '/api/v1/queues/{ref}/step';
+};
+
+export type StepQueueErrors = {
+    /**
+     * Insufficient queue update permissions
+     */
+    403: unknown;
+    /**
+     * Queue not found
+     */
+    404: unknown;
+    /**
+     * Queue is enabled, unavailable, has no ready items, or already has a pending step
+     */
+    409: unknown;
+};
+
+export type StepQueueResponses = {
+    /**
+     * One dispatch requested for the disabled queue
+     */
+    202: SuccessResponse;
+};
+
+export type StepQueueResponse = StepQueueResponses[keyof StepQueueResponses];
+
 export type GetRetentionConfigData = {
     body?: never;
     path?: never;
@@ -21306,6 +21650,12 @@ export type GetNativeMaintenanceStatusResponse = GetNativeMaintenanceStatusRespo
 
 export type ListRulesData = {
     body?: never;
+    headers?: {
+        /**
+         * Accept a sensor page with explicit unavailable rule IDs
+         */
+        'X-Attune-Accept-Partial-Sensor-Rules'?: boolean | null;
+    };
     path?: never;
     query?: {
         /**
@@ -21342,6 +21692,10 @@ export type ListRulesData = {
 };
 
 export type ListRulesErrors = {
+    /**
+     * Rule delivery is incomplete and the sensor did not accept a partial page
+     */
+    409: unknown;
     /**
      * Internal server error
      */
@@ -22620,6 +22974,12 @@ export type RevealWebhookKeyResponse = RevealWebhookKeyResponses[keyof RevealWeb
 
 export type ListRulesByTriggerData = {
     body?: never;
+    headers?: {
+        /**
+         * Accept a sensor page with explicit unavailable rule IDs
+         */
+        'X-Attune-Accept-Partial-Sensor-Rules'?: boolean | null;
+    };
     path: {
         /**
          * Trigger reference
@@ -22644,6 +23004,10 @@ export type ListRulesByTriggerErrors = {
      * Trigger not found
      */
     404: unknown;
+    /**
+     * Rule delivery is incomplete and the sensor did not accept a partial page
+     */
+    409: unknown;
     /**
      * Internal server error
      */
@@ -22942,7 +23306,7 @@ export type CreateWorkflowErrors = {
      */
     404: unknown;
     /**
-     * Workflow with same ref already exists
+     * Workflow reference exists or a referenced pack is being modified
      */
     409: unknown;
 };
@@ -23171,6 +23535,10 @@ export type UpdateWorkflowErrors = {
      * Workflow not found
      */
     404: unknown;
+    /**
+     * Workflow changed during the request or a referenced pack is being modified
+     */
+    409: unknown;
 };
 
 export type UpdateWorkflowResponses = {
@@ -23272,6 +23640,10 @@ export type UpdateWorkflowFileErrors = {
      * Workflow not found
      */
     404: unknown;
+    /**
+     * Workflow changed during the request or a referenced pack is being modified
+     */
+    409: unknown;
     /**
      * Failed to write workflow file
      */
