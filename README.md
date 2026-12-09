@@ -2,7 +2,7 @@
 
 A lightweight TypeScript package providing boilerplate for writing [Attune](https://github.com/attune-system/attune) actions and sensors.
 
-Version 0.5.21 is compatible with Attune 0.11.4 and its OpenAPI 0.11.4 contract.
+Version 0.5.22 is compatible with Attune 0.11.5 and its OpenAPI 0.11.5 contract.
 
 ## Installation
 
