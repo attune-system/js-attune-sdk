@@ -16622,6 +16622,10 @@ export type CreateIdentityErrors = {
      * Identity already exists
      */
     409: unknown;
+    /**
+     * Password processing is busy
+     */
+    429: unknown;
 };
 
 export type CreateIdentityResponses = {
@@ -16802,6 +16806,10 @@ export type UpdateIdentityErrors = {
      * Identity not found
      */
     404: unknown;
+    /**
+     * Password processing is busy
+     */
+    429: unknown;
 };
 
 export type UpdateIdentityResponses = {
@@ -23089,6 +23097,10 @@ export type ReceiveWebhookErrors = {
      * Internal server error
      */
     500: unknown;
+    /**
+     * Database temporarily unavailable or quota admission busy
+     */
+    503: unknown;
 };
 
 export type ReceiveWebhookResponses = {
@@ -23766,6 +23778,10 @@ export type ChangePasswordErrors = {
      * Identity not found
      */
     404: unknown;
+    /**
+     * Password processing is busy
+     */
+    429: unknown;
 };
 
 export type ChangePasswordResponses = {
@@ -23933,6 +23949,10 @@ export type LoginErrors = {
      * Invalid credentials
      */
     401: unknown;
+    /**
+     * Password processing is busy
+     */
+    429: unknown;
 };
 
 export type LoginResponses = {
@@ -23976,6 +23996,13 @@ export type LogoutData = {
     path?: never;
     query?: never;
     url: '/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * Same-origin browser request required
+     */
+    403: unknown;
 };
 
 export type GetCurrentUserData = {
@@ -24318,6 +24345,10 @@ export type RegisterErrors = {
      * User already exists
      */
     409: unknown;
+    /**
+     * Password processing is busy
+     */
+    429: unknown;
 };
 
 export type RegisterResponses = {
