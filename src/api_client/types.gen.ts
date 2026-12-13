@@ -125,6 +125,10 @@ export type ActionResponse = {
      */
     runtime_version_constraint?: string | null;
     /**
+     * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+     */
+    stdout_log_inline_max_bytes?: number | null;
+    /**
      * Default execution timeout (seconds) snapshotted onto executions of this action.
      */
     timeout_seconds?: number | null;
@@ -276,6 +280,10 @@ export type ActionSummary = {
      * Semver version constraint for the runtime
      */
     runtime_version_constraint?: string | null;
+    /**
+     * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+     */
+    stdout_log_inline_max_bytes?: number | null;
     /**
      * Default execution timeout (seconds) snapshotted onto executions of this action.
      */
@@ -544,6 +552,10 @@ export type ApiResponseActionResponse = {
          * Semver version constraint for the runtime (e.g., ">=3.12", ">=3.12,<4.0", "~18.0")
          */
         runtime_version_constraint?: string | null;
+        /**
+         * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+         */
+        stdout_log_inline_max_bytes?: number | null;
         /**
          * Default execution timeout (seconds) snapshotted onto executions of this action.
          */
@@ -4027,6 +4039,10 @@ export type CreateActionRequest = {
      */
     runtime_version_constraint?: string | null;
     /**
+     * Largest stdout stream to keep in the execution result. Omission inherits the deployment default.
+     */
+    stdout_log_inline_max_bytes?: number | null;
+    /**
      * Optional default execution timeout in seconds for executions of this action.
      * When omitted, executions fall back to the app-level
      * `default_execution_timeout_seconds`.
@@ -6426,7 +6442,7 @@ export type LogAvailability = {
     stream?: null | I64;
 };
 
-export type LogAvailabilityState = 'empty' | 'finalizing' | 'ready' | 'incomplete' | 'unknown';
+export type LogAvailabilityState = 'empty' | 'inline' | 'finalizing' | 'ready' | 'incomplete' | 'unknown';
 
 export type LogRetentionLimitPatch = {
     op: 'set';
@@ -7289,6 +7305,10 @@ export type PaginatedResponseActionSummary = {
          * Semver version constraint for the runtime
          */
         runtime_version_constraint?: string | null;
+        /**
+         * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+         */
+        stdout_log_inline_max_bytes?: number | null;
         /**
          * Default execution timeout (seconds) snapshotted onto executions of this action.
          */
@@ -9958,6 +9978,10 @@ export type UpdateActionRequest = {
      */
     runtime_ref?: string | null;
     runtime_version_constraint?: null | RuntimeVersionConstraintPatch;
+    /**
+     * Omission preserves the override, null restores the deployment default, and zero streams from the first byte.
+     */
+    stdout_log_inline_max_bytes?: number | null;
     timeout_seconds?: null | TimeoutSecondsPatch;
     worker_affinity?: null | WorkerAffinity;
     /**
@@ -11054,6 +11078,10 @@ export type CreateActionResponses = {
              */
             runtime_version_constraint?: string | null;
             /**
+             * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+             */
+            stdout_log_inline_max_bytes?: number | null;
+            /**
              * Default execution timeout (seconds) snapshotted onto executions of this action.
              */
             timeout_seconds?: number | null;
@@ -11373,6 +11401,10 @@ export type GetActionResponses = {
              */
             runtime_version_constraint?: string | null;
             /**
+             * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+             */
+            stdout_log_inline_max_bytes?: number | null;
+            /**
              * Default execution timeout (seconds) snapshotted onto executions of this action.
              */
             timeout_seconds?: number | null;
@@ -11549,6 +11581,10 @@ export type UpdateActionResponses = {
              * Semver version constraint for the runtime (e.g., ">=3.12", ">=3.12,<4.0", "~18.0")
              */
             runtime_version_constraint?: string | null;
+            /**
+             * Per-action stdout threshold in raw bytes. Null inherits the deployment default.
+             */
+            stdout_log_inline_max_bytes?: number | null;
             /**
              * Default execution timeout (seconds) snapshotted onto executions of this action.
              */
