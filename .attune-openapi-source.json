@@ -1,6 +1,6 @@
 {
-  "source_ref": "v0.11.7",
-  "source_sha": "f309fd36a016299f4809bd19178a920d7beb7794",
-  "spec_sha256": "a72dad27432b4e03d96e55620a29702398f2875d83c1126a329ad04a5d049aa7",
-  "version": "0.5.24"
+  "source_ref": "v0.11.8",
+  "source_sha": "6ba414ec815aa2c480b076d070d0865da26da66a",
+  "spec_sha256": "f863493b9cddeb66826a0dbc777306ecd46c898301b66a05230b06c35d1eb083",
+  "version": "0.5.25"
 }

@@ -8452,6 +8452,12 @@ export type PermissionSetSummary = {
     roles: Array<PermissionSetRoleAssignmentResponse>;
 };
 
+export type PinnedWorkflowTask = {
+    action?: string | null;
+    name: string;
+    successors: Array<string>;
+};
+
 export type PlatformCatalogStateResponse = {
     compatibility_epoch: number;
     expected_compatibility_epoch: number;
@@ -8702,7 +8708,7 @@ export type RateLimitPolicyResponse = {
     window_seconds: number;
 };
 
-export type RbacAction = 'read' | 'create' | 'install' | 'configure' | 'update' | 'delete' | 'execute' | 'cancel' | 'respond' | 'manage' | 'decrypt' | 'use';
+export type RbacAction = 'read' | 'create' | 'install' | 'configure' | 'update' | 'delete' | 'execute' | 'cancel' | 'recover' | 'respond' | 'manage' | 'decrypt' | 'use';
 
 export type RbacExecutionScopeConstraint = 'self' | 'descendants' | 'any';
 
@@ -8740,6 +8746,58 @@ export type RbacPackOwnerConstraint = 'self';
 export type RbacPackStateConstraint = 'uninstalled';
 
 export type RbacResource = 'packs' | 'actions' | 'policies' | 'queues' | 'queue_items' | 'rules' | 'triggers' | 'executions' | 'events' | 'enforcements' | 'inquiries' | 'keys' | 'caches' | 'artifacts' | 'runtimes' | 'workers' | 'dashboards' | 'retention' | 'identities' | 'permissions' | 'audit_log';
+
+export type ReconciliationChallenge = {
+    account: string;
+    challenge: string;
+    execution_id: I64;
+    /**
+     * Zero-based ordinal when the statement covers an item or a whole batch.
+     */
+    item_index?: number | null;
+    operation: string;
+};
+
+export type RecoveryAttempt = {
+    execution_id: I64;
+    /**
+     * Zero-based item or batch ordinal for an iteration attempt.
+     */
+    item_index?: number | null;
+    reason: RecoveryUncertainty;
+    status: ExecutionStatus;
+    task: string;
+    updated: string;
+    will_retry_task: boolean;
+};
+
+export type RecoveryTask = {
+    action_ref: string;
+    externally_verified: boolean;
+    output_paths: Array<string>;
+    release_digest: string;
+    release_id: I64;
+    /**
+     * Completed ordinals reused by a resumed iteration.
+     */
+    reused_batch_count?: number | null;
+    reused_execution_id?: null | I64;
+    /**
+     * Number of independently dispatched items or batches in a resumed iteration.
+     */
+    startup_batch_count?: number | null;
+    /**
+     * Fresh retry allowance for a task dispatched at recovery startup.
+     */
+    startup_retry_count?: number | null;
+    task: string;
+    transition_execution_id?: null | I64;
+    transition_output_paths?: Array<string>;
+};
+
+export type RecoveryUnavailable = 'not_failed' | 'cancelled' | 'cancellation_pending' | 'cancellation_boundary_unproven' | 'queue_lease_unavailable' | 'attempt_still_unsettled' | 'reconciliation_required' | 'invalid_reconciliation' | 'no_remaining_tasks' | 'unsupported_source' | 'unsupported_graph' | 'failure_before_dispatch' | 'incomplete_attempts' | 'unavailable_binding' | 'unavailable_values' | 'authority_unavailable' | 'already_admitted' | 'wrong_task' | 'evidence_not_visible';
+
+export type RecoveryUncertainty = 'timed_out' | 'abandoned' | 'outcome_unverified' | 'approval_request_reissued';
 
 /**
  * Refresh token request
@@ -10761,6 +10819,22 @@ export type WorkerToleration = {
 export type WorkerType = 'local' | 'remote' | 'container';
 
 export type WorkflowCacheIterationState = 'scanning' | 'completed' | 'failed' | 'cancelled';
+
+export type WorkflowRecoveryConfirmRequest = {
+    acknowledged_attempts: Array<number>;
+    idempotency_key: string;
+    preview_token: string;
+    reconciliation?: Array<string>;
+    task: string;
+};
+
+/**
+ * A read-only workflow recovery preview, optionally scoped to a proposed task.
+ */
+export type WorkflowRecoveryPreviewRequest = {
+    reconciliation?: Array<string>;
+    task?: string | null;
+};
 
 /**
  * Response DTO for workflow information
@@ -16503,6 +16577,154 @@ export type ListWorkflowCacheIterationsResponses = {
 };
 
 export type ListWorkflowCacheIterationsResponse = ListWorkflowCacheIterationsResponses[keyof ListWorkflowCacheIterationsResponses];
+
+export type GetWorkflowRecoveryLineageData = {
+    body?: never;
+    path: {
+        /**
+         * Workflow execution
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/executions/{id}/workflow-recovery';
+};
+
+export type GetWorkflowRecoveryLineageErrors = {
+    /**
+     * Workflow is unavailable to this identity
+     */
+    403: unknown;
+    /**
+     * Execution not found
+     */
+    404: unknown;
+};
+
+export type GetWorkflowRecoveryLineageResponses = {
+    /**
+     * Standard API response wrapper
+     */
+    200: {
+        data: {
+            recovered_by?: number | null;
+            recovered_from?: number | null;
+            reused_tasks: Array<string>;
+            selected_task?: string | null;
+            tasks?: Array<PinnedWorkflowTask> | null;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+};
+
+export type GetWorkflowRecoveryLineageResponse = GetWorkflowRecoveryLineageResponses[keyof GetWorkflowRecoveryLineageResponses];
+
+export type ConfirmWorkflowRecoveryData = {
+    body: WorkflowRecoveryConfirmRequest;
+    path: {
+        /**
+         * Source workflow execution
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/executions/{id}/workflow-recovery';
+};
+
+export type ConfirmWorkflowRecoveryErrors = {
+    /**
+     * Recovery authority is unavailable
+     */
+    403: unknown;
+    /**
+     * Preview is stale, or source already has a recovery
+     */
+    409: unknown;
+};
+
+export type ConfirmWorkflowRecoveryResponses = {
+    /**
+     * Standard API response wrapper
+     */
+    200: {
+        data: {
+            execution_id: number;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+    /**
+     * Standard API response wrapper
+     */
+    201: {
+        data: {
+            execution_id: number;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+};
+
+export type ConfirmWorkflowRecoveryResponse = ConfirmWorkflowRecoveryResponses[keyof ConfirmWorkflowRecoveryResponses];
+
+export type PreviewWorkflowRecoveryData = {
+    body: WorkflowRecoveryPreviewRequest;
+    path: {
+        /**
+         * Source workflow execution
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/executions/{id}/workflow-recovery/preview';
+};
+
+export type PreviewWorkflowRecoveryErrors = {
+    /**
+     * Source workflow is unavailable to this identity
+     */
+    403: unknown;
+    /**
+     * Execution not found
+     */
+    404: unknown;
+};
+
+export type PreviewWorkflowRecoveryResponses = {
+    /**
+     * Standard API response wrapper
+     */
+    200: {
+        data: {
+            active_release_id?: number | null;
+            idempotency_key?: string | null;
+            preview_token?: string | null;
+            queue_lease_expires_at?: string | null;
+            reconciliation_challenges: Array<ReconciliationChallenge>;
+            retry_count?: number | null;
+            reused_input_paths: Array<string>;
+            selected_task?: string | null;
+            tasks: Array<RecoveryTask>;
+            unavailable_reason?: null | RecoveryUnavailable;
+            uncertain_attempts: Array<RecoveryAttempt>;
+            workflow_release_digest?: string | null;
+            workflow_release_id?: number | null;
+        };
+        /**
+         * Optional message
+         */
+        message?: string | null;
+    };
+};
+
+export type PreviewWorkflowRecoveryResponse = PreviewWorkflowRecoveryResponses[keyof PreviewWorkflowRecoveryResponses];
 
 export type ListWorkflowTaskWaitsData = {
     body?: never;
